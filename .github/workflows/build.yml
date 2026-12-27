@@ -11,8 +11,16 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.5' }
-      - run: mkdir -p src && cp MainActivity.java src/
+      - run: |
+          find . -name '*.zip' -exec unzip -o {} \;
+          ls -R
+          for n in MainActivity.java AndroidManifest.xml build.gradle settings.gradle; do
+            p=$(find . -name "$n" -not -path './src/*' | head -n 1)
+            if [ -z "$p" ]; then echo "MISSING FILE: $n"; exit 1; fi
+            [ "$p" = "./$n" ] || cp "$p" .
+          done
+          mkdir -p src && cp MainActivity.java src/
       - run: gradle assembleDebug --no-daemon
-      - run: gh release create "v1.0.${{ github.run_number }}" build/outputs/apk/debug/*.apk --title "لانچر خودرو" --notes "نصب روی مانیتور"
+      - run: gh release create "v1.0.${{ github.run_number }}" build/outputs/apk/debug/*.apk --title "Car Launcher" --notes "APK"
         env:
           GH_TOKEN: ${{ github.token }}
